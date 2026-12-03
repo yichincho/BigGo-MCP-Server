@@ -44,7 +44,7 @@ class PriceHistoryService:
 
         logger.debug("call price history, body: %s", body)
 
-        async with ClientSession() as session:
+        async with ClientSession(trust_env=True) as session:
             async with session.post(url=url, json=body) as resp:
                 if resp.status >= 400:
                     err_msg = f"price history api error: {await resp.text()}"

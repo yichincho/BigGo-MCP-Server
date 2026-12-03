@@ -1,91 +1,50 @@
-# BigGo MCP Server
-![PyPI - Python Version](https://img.shields.io/pypi/pyversions/BigGo-MCP-Server?style=for-the-badge)
-[![PyPI - Version](https://img.shields.io/pypi/v/BigGo-MCP-Server?style=for-the-badge)](https://pypi.org/project/BigGo-MCP-Server/)
-![PyPI - License](https://img.shields.io/pypi/l/BigGo-MCP-Server?style=for-the-badge)
+# BigGo MCP Server (fork)
 
-## Introduction
-BigGo MCP Server utilizes APIs from BigGo, a professional price comparison website.
-## Features
-> Supports `stdio` and `SSE` transports
+Fork of [Funmula-Corp/BigGo-MCP-Server](https://github.com/Funmula-Corp/BigGo-MCP-Server)
+v0.2.0 (MIT, commit `53390963`, last upstream commit 2025-04-30). Upstream has
+not been updated since 2025-04-30; the BigGo APIs drifted in the meantime and
+broke parts of it. This fork fixes the breakage and adds Shopee-first search.
+Full patch list with root causes and live verification: [PATCHES.md](PATCHES.md).
 
-- **Product Discovery**: Search for products across multiple e-commerce platforms (Amazon, Aliexpress, Ebay, Taobao, Shopee ... etc.)
-- **Price History Tracking**: Track product price history by supplying product url or related terms.
-- **Spec Comparison [Disabled on versions >= v0.1.28]**: Compare and find products based on their specifications, from basic infos to more complex technical specs.
+## What changed
 
+- `product_search` gains a `platform` argument. `platform="shopee"` runs two
+  extra keyword queries (`"<query> 蝦皮"` = Shopee Mall only, `"<query> shopee"`
+  = Shopee marketplace sellers only) and merges + dedupes them, because the
+  BigGo API ignores page/size/nindex params and a plain query returns only
+  the first 30 of e.g. 1411 hits, with Shopee absent.
+- Search results now expose `total` / `total_page` / `size` (they were
+  commented out of the response model, so callers could not tell a 30-item
+  list was page 1 of 57).
+- Price history tools restored: `price_history_graph` and
+  `price_history_with_history_id` are registered again (4 live tools total).
+- Fixed `price_history_with_history_id` / `price_history_with_url`: the API
+  stopped returning the `state` field, and the model required it, so every
+  price-history call failed validation.
+- Fixed `price_history_with_url`: the domain-lookup API changed its response
+  shape (`{"result": true, "nindex": ...}` instead of `{"biggo": [{"id": ...}]}`),
+  so it always answered "No price history found".
+- All `aiohttp.ClientSession()` calls use `trust_env=True`, so the server
+  honours the egress proxy from the environment instead of needing a
+  monkeypatch wrapper to launch.
+- Dependencies fixed: `pydantic-settings` declared, `mcp` pinned `<2`
+  (mcp 2.x removed FastMCP).
 
-## Installation
-### Prerequisites
-1. Python >= 3.10
-2. [uvx package manager ( Included with uv )](https://docs.astral.sh/uv/getting-started/installation/)
-3. BigGo Certification (`client_id` and `client_secret`) for specification search. 
+## What was NOT restored
 
-#### How to obtain BigGo certification?
-  - [Register](https://account.biggo.com/?url=https%3A%2F%2Fbiggo.com%2F&lang=en&source=web&type=biggo3&method=register) a BigGo account if you don't have one.
-  - Go to [BigGo Certification Page](https://account.biggo.com/setting/token)
-  - Click "Generate certification" button
-  - ![Generate Certification](./docs/Pics/generate-certification.png)
-  - Copy the `client_id` and `client_secret`
-  - Use them in the MCP Server configuration (`BIGGO_MCP_SERVER_CLIENT_ID` and `BIGGO_MCP_SERVER_CLIENT_SECRET`)
+Spec search (`spec_indexes`, `spec_mapping`, `spec_search`) stays off: it
+needs a BigGo certification key and spec comparison is disabled upstream
+(>= v0.1.28). The README no longer claims 8 tools.
 
-### Installation Config
-```json
-{
-  "mcpServers": {
-    "biggo-mcp-server": {
-      "command": "uvx",
-      "args": [ "BigGo-MCP-Server@latest"],
-      "env": {
-        "BIGGO_MCP_SERVER_CLIENT_ID": "CLIENT_ID",
-        "BIGGO_MCP_SERVER_CLIENT_SECRET": "CLIENT_SECRET",
-        "BIGGO_MCP_SERVER_REGION": "REGION"
-      }
-    }
-  }
-}
-```
-> For specific version use `BigGo-MCP-Server@VERSION`, ex: `BigGo-MCP-Server@0.1.1`
+## Live tools (verified 2026-12-03)
 
-## Environment Variables
-| Variable                         | Description               | Default | Choices                                    |
-| -------------------------------- | ------------------------- | ------- | ------------------------------------------ |
-| `BIGGO_MCP_SERVER_CLIENT_ID`     | Client ID                 | None    | Required for specification search          |
-| `BIGGO_MCP_SERVER_CLIENT_SECRET` | Client Secret             | None    | Required for specification search          |
-| `BIGGO_MCP_SERVER_REGION`        | Region for product search | TW      | US, TW, JP, HK, SG, MY, IN, PH, TH, VN, ID |
-| `BIGGO_MCP_SERVER_SSE_PORT`      | Port for SSE server       | 9876    | Any available port number                  |
-| `BIGGO_MCP_SERVER_SERVER_TYPE`   | Server transport type     | stdio   | stdio, sse                                 |
+`product_search`, `price_history_with_url`, `price_history_with_history_id`,
+`price_history_graph`. No key needed for any of them.
 
-> Default SSE URL: http://localhost:9876/sse
+## Install
 
-## Available Tools
-- `product_search`: Product search with BigGo search api
-- `price_history_graph`: Link that visualizes product price history
-- `price_history_with_history_id`: Uses history IDs from product search results
-- `price_history_with_url`: Tracks price history using product URLs
-- `spec_indexes`: Lists available Elasticsearch indexes for product specifications
-- `spec_mapping`: Shows Elasticsearch index mapping with example documents
-- `spec_search`: Query product specifications from Elasticsearch
-- `get_current_region`: Get the current region
-
-## FAQ
-### How to trigger tool usage?
-For **Product Discovery** related:
-```
-Look for Nike running shoes
-```
-For **Price History Tracking** related:
-```
-Show me the price history of this product: https://some-product-url
-```
-For **Spec Comparison** related:
-```
-Find me phones with 16GB RAM and 1TB storage
-```
-```
-Please show me diving watches that can withstand the most water pressure
+```bash
+pip install -e .   # from this directory, Python >= 3.10
 ```
 
-## Build
-See [build.md](docs/build.md) for more details.
-
-## License
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+No `client_id` / `client_secret` needed for product search or price history.

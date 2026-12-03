@@ -1,59 +1,33 @@
+# Fork of Funmula-Corp/BigGo-MCP-Server v0.2.0 (MIT, commit 53390963).
+# Changes vs upstream are listed in PATCHES.md. Not published to PyPI.
+# Install locally: pip install -e .   (Python >= 3.10)
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "BigGo-MCP-Server"
-dynamic = ["version"]
-description = "A Model Context Protocol (MCP) server that provides product search, price history tracking, and specification search capabilities."
+version = "0.2.0+fork.1"
+description = "BigGo MCP server with Shopee platform search and fixed price history (fork)"
 readme = "README.md"
-authors = [
-    { name = "alex", email = "alex@funmula.com" }
-]
-license = {text = "MIT"}
+license = "MIT"
 requires-python = ">=3.10"
 dependencies = [
     "aiohttp>=3.11.11",
     "async-lru>=2.0.4",
     "async-timeout>=5.0.1",
     "elasticsearch8[async]>=8.17.1",
-    "mcp[cli]>=1.2.1",
+    # Upstream declares mcp[cli]>=1.2.1 with no upper bound; mcp 2.x removed
+    # FastMCP, which this server imports, so pin below 2. Declare
+    # pydantic-settings: the code imports it but upstream never declared it.
+    "mcp[cli]>=1.2.1,<2",
+    "pydantic-settings>=2.0",
     "typing-extensions>=4.12.2",
 ]
-classifiers = [
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13"
-]
-
-[project.urls]
-Source = "https://github.com/Funmula-Corp/BigGo-MCP-Server"
 
 [project.scripts]
 BigGo-MCP-Server = "biggo_mcp_server:main"
 BigGo-MCP-Server-Alive-Checker = "biggo_mcp_server.lib.alive_checker:main"
 
-[project.gui-scripts]
-BigGo-MCP-Server = "biggo_mcp_server:main"
-BigGo-MCP-Server-Alive-Checker = "biggo_mcp_server.lib.alive_checker:main"
-
-[build-system]
-requires = ["hatchling", "uv-dynamic-versioning"]
-build-backend = "hatchling.build"
-
-[tool.hatch.version]
-source = "uv-dynamic-versioning"
-
-[tool.uv-dynamic-versioning]
-vcs = "git"
-style = "semver"
-
-[dependency-groups]
-test = [
-    "pytest>=8.3.4",
-    "pytest-asyncio>=0.25.3",
-    "python-dotenv>=1.0.0",
-]
-
-[tool.pytest.ini_options]
-asyncio_default_fixture_loop_scope = "function"
-
-[tool.ruff.lint.per-file-ignores]
-"test/**/*" = ["F403", "F405"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/biggo_mcp_server"]

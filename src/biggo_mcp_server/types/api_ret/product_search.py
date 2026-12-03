@@ -80,15 +80,14 @@ class BiggoCItem(BaseModel):
 
 
 class ProductSearchAPIRet(BaseModel):
-    # result: bool
-    # total: int
-    # total_page: int
-    # pure_total: int
-    # ec_count: int
-    # mall_count: int
-    # bid_count: int
-    # size: int
-    # took: int
+    total: int = 0
+    total_page: int = 0
+    pure_total: int = 0
+    ec_count: int = 0
+    mall_count: int = 0
+    bid_count: int = 0
+    size: int = 0
+    took: int = 0
     # is_shop: bool
     # is_suggest_query: bool
     # is_ypa: bool

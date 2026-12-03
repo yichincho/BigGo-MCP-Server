@@ -37,7 +37,10 @@ class PriceHistoryAttributes(BaseModel):
     nindex_name: str
     # icon: str
     statistics: Statistics
-    state: str
+    # The API stopped returning `state` after v0.2.0 was released
+    # (Apr 2025); it was a required field, so every price-history
+    # call failed validation. Default it instead of dropping the tool.
+    state: str = ""
 
 
 class PriceHistoryAPIRet(RootModel[dict[str, PriceHistoryAttributes]]):

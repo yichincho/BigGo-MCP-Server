@@ -156,14 +156,14 @@ def get_product_id(
 async def get_nindex_from_url(url: str) -> str | None:
     url = f"https://extension.biggo.com/api/store.php?method=domain_lookup&domain={quote_plus(url)}"
     logger.debug("get_nindex_from_url, url: %s", url)
-    async with ClientSession() as session:
+    async with ClientSession(trust_env=True) as session:
         async with session.get(url) as resp:
-            return NindexFromUrlAPIRet.model_validate(await resp.json()).nindex
+            return NindexFromUrlAPIRet.model_validate(await resp.json()).resolved_nindex
 
 
 async def get_ec_list() -> EcListAPIData | None:
     url = "https://extension.biggo.com/api/eclist.php"
-    async with ClientSession() as session:
+    async with ClientSession(trust_env=True) as session:
         async with session.get(url) as resp:
             data = EcListAPIRet.model_validate(await resp.json())
             return data.data
@@ -184,13 +184,13 @@ async def get_pid_from_url(nindex: str, url: str) -> str | None:
 
 
 async def expand_url(url: str) -> str:
-    async with ClientSession() as session:
+    async with ClientSession(trust_env=True) as session:
         async with session.get(url, allow_redirects=True) as resp:
             return str(resp.url)
 
 
 async def generate_short_url(urls: list[str], endpoint: str) -> dict[str, str]:
-    async with ClientSession() as session:
+    async with ClientSession(trust_env=True) as session:
         async with session.post(endpoint, json={"urls": urls}) as resp:
             data = ShortLinkRet.model_validate(await resp.json())
 
